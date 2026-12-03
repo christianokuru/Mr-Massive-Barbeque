@@ -41,8 +41,7 @@ Customers order and pay online (Paystack) for delivery across Lagos or pickup in
 
 ## 3. Before going live (to-do)
 
-1. **Apply the newest database changes to main.** The `order_push` table (customer phone alerts), the `email_opt_out` table and the business-details columns (migration `0003`) exist on dev only. Run once:
-   `DATABASE_URL="<main connection string>" npx drizzle-kit migrate`
+1. ~~Apply the newest database changes to main.~~ **Done 3 Dec 2026**: main has all migrations up to `0003` (order_push, email_opt_out, business details). For future schema changes run `DATABASE_URL="<main connection string>" npx drizzle-kit migrate`.
 2. **Point Vercel at main:** set `DATABASE_URL` to the **main** branch (pooled) string, then redeploy.
 3. **Sign up the admin again** on the live site with the `ADMIN_EMAIL` address (main has no accounts).
 4. **Paystack:** use **live** keys and set the webhook to `https://www.massivebarbeque.com/api/paystack/webhook`.
