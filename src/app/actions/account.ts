@@ -10,6 +10,7 @@ import * as s from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { nameSchema, phoneSchema } from "@/lib/validation";
 import { buyAgainItems, getMyOrderByNumber } from "@/server/account";
+import { optIn as clearOptOut, optOut } from "@/server/email-prefs";
 import { enforceRateLimit, RateLimitError } from "@/server/rate-limit";
 import { getSession, isAdminEmail } from "@/server/session";
 import { addToBag } from "./cart";
@@ -82,10 +83,24 @@ export async function setMarketingOptIn(optIn: boolean): Promise<AccountResult> 
     .values({ userId: session.user.id, marketingOptIn: value })
     .onConflictDoUpdate({ target: s.profile.userId, set: { marketingOptIn: value } });
   const email = session.user.email.toLowerCase();
-  if (value) await db.insert(s.subscriber).values({ email, source: "account" }).onConflictDoNothing();
-  else await db.delete(s.subscriber).where(eq(s.subscriber.email, email));
+  if (value) {
+    await clearOptOut(email, "offers");
+    await db.insert(s.subscriber).values({ email, source: "account" }).onConflictDoNothing();
+  } else await optOut(email, ["offers"], "account");
   refresh();
-  return { ok: true, message: value ? "You're subscribed to offers" : "You won't get marketing emails" };
+  return { ok: true, message: value ? "You're subscribed to offers" : "You won't get offer emails" };
+}
+
+/** Bag and "craving again?" reminders. On by default; this switch stops them. */
+export async function setRemindersOptIn(on: boolean): Promise<AccountResult> {
+  const session = await me();
+  if (!session) return { ok: false, error: "Please sign in again." };
+  const value = z.boolean().parse(on);
+  const email = session.user.email.toLowerCase();
+  if (value) await clearOptOut(email, "reminders");
+  else await optOut(email, ["reminders"], "account");
+  refresh();
+  return { ok: true, message: value ? "Reminders are on" : "You won't get reminder emails" };
 }
 
 const addressSchema = z.object({
@@ -133,7 +148,8 @@ export async function setDefaultAddress(id: number): Promise<AccountResult> {
 /**
  * NDPA/GDPR account deletion. Password required; the admin can't be deleted.
  * Orders are kept for accounting (user_id is set null by the FK); marketing,
- * alerts, quiz answers, reviews and saved data are removed.
+ * alerts, quiz answers, reviews and saved data are removed. The email opt-out
+ * list is kept on purpose so a deleted customer is never emailed offers again.
  */
 export async function deleteMyAccount(password: string): Promise<AccountResult> {
   const session = await me();

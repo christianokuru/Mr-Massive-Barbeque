@@ -34,6 +34,7 @@ export async function signUpVerified(page: Page, email: string, password: string
   await page.fill("input[name=name]", name);
   await page.fill("input[name=email]", email);
   await page.fill("input[name=password]", password);
+  await page.getByTestId("sign-up-adult").check();
   await page.click("button[type=submit]");
   await page.getByTestId("check-email").waitFor();
   await sql`update "user" set email_verified = true where email = ${email}`;

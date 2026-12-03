@@ -48,7 +48,7 @@ export function NewsletterForm({ source = "newsletter", dark = false }: { source
         </button>
       </div>
       <p aria-live="polite" className={cn("mt-2 min-h-5 text-sm", msg && !msg.ok && "text-chili", dark && msg?.ok && "text-bonnet")}>
-        {msg?.text}
+        {msg?.text ?? <span className={dark ? "text-cream/60" : "text-muted-foreground"}>No spam. Unsubscribe anytime.</span>}
       </p>
     </form>
   );

@@ -1,23 +1,25 @@
 import "server-only";
 import { formatNaira } from "@/lib/money";
 import { siteConfig } from "@/lib/site";
+import { type EmailKind, isOptedOut, unsubscribeHeaders, unsubscribeUrls } from "./email-prefs";
 
 /**
  * Resend REST. Without RESEND_API_KEY, emails (and their links) are logged to
  * the server console so every flow still works in development.
  */
-export async function sendEmail(to: string, subject: string, html: string, text?: string) {
+export async function sendEmail(to: string, subject: string, html: string, text?: string, headers?: Record<string, string>) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM ?? `${siteConfig.name} <onboarding@resend.dev>`;
   if (!key) {
-    console.info(`\n[email:dev] to=${to}\nsubject=${subject}\n${text ?? stripHtml(html)}\n`);
+    const h = headers ? `\n${Object.entries(headers).map(([k, v]) => `${k}: ${v}`).join("\n")}` : "";
+    console.info(`\n[email:dev] to=${to}\nsubject=${subject}${h}\n${text ?? stripHtml(html)}\n`);
     return { ok: true, dev: true };
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], reply_to: siteConfig.email, subject, html, text: text ?? stripHtml(html) }),
+      body: JSON.stringify({ from, to: [to], reply_to: siteConfig.email, subject, html, text: text ?? stripHtml(html), ...(headers ? { headers } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) console.warn("[email] Resend error", res.status, await res.text().catch(() => ""));
@@ -83,6 +85,8 @@ export function layout(opts: {
   eyebrow?: string;
   /** Hide the "With love from the grill" sign-off (admin emails). */
   signoff?: boolean;
+  /** Marketing emails: why they got it + unsubscribe link (NDPA). */
+  unsubscribe?: { reason: string; url: string };
 }) {
   const site = appUrl();
   const cta = opts.cta
@@ -114,6 +118,7 @@ ${signoff}
 ${social}<br>
 ${esc(siteConfig.pickup.full)}<br>
 <a href="${site}" style="color:${C.smoke}">${site.replace(/^https?:\/\//, "")}</a> &nbsp;·&nbsp; <a href="mailto:${siteConfig.email}" style="color:${C.smoke}">${siteConfig.email}</a>
+${opts.unsubscribe ? `<br><br>${esc(opts.unsubscribe.reason)}<br><a href="${opts.unsubscribe.url}" style="color:${C.oxblood};font-weight:700">Unsubscribe</a> &nbsp;·&nbsp; <a href="${site}/account/settings#privacy" style="color:${C.smoke}">Email settings</a>` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -184,6 +189,21 @@ const trackUrl = (o: { number: string; email: string }) =>
   `${appUrl()}/track?number=${encodeURIComponent(o.number)}&email=${encodeURIComponent(o.email)}`;
 
 const waLink = (phone: string) => `https://wa.me/${phone.replace(/[^\d]/g, "")}`;
+
+const REASON: Record<EmailKind, string> = {
+  offers: "You're getting this because you joined the Massive Barbeque list.",
+  reminders: "You're getting this reminder because you shopped with Massive Barbeque.",
+};
+
+/**
+ * Non-order email: skipped if the person opted out of this kind, and always
+ * carries an unsubscribe link plus List-Unsubscribe headers (one-click in Gmail/Yahoo).
+ */
+async function sendMarketing(to: string, kind: EmailKind, subject: string, build: (unsubscribe: { reason: string; url: string }) => string) {
+  if (await isOptedOut(to, kind)) return { ok: true, dev: false, skipped: true as const };
+  const html = build({ reason: REASON[kind], url: unsubscribeUrls(to, kind).page });
+  return sendEmail(to, subject, html, undefined, unsubscribeHeaders(to, kind));
+}
 
 export const emails = {
   verify(to: string, url: string) {
@@ -300,10 +320,9 @@ export const emails = {
     );
   },
   welcome(to: string, couponCode: string) {
-    return sendEmail(
-      to,
-      "Welcome! Your 10% off code is inside 🔥",
+    return sendMarketing(to, "offers", "Welcome! Your 10% off code is inside 🔥", (unsubscribe) =>
       layout({
+        unsubscribe,
         eyebrow: "Welcome to the family",
         title: "So glad you're here!",
         preview: `Here's 10% off your first order: ${couponCode}`,
@@ -313,10 +332,9 @@ export const emails = {
     );
   },
   abandonedBag(to: string, itemsText: string, n: number) {
-    return sendEmail(
-      to,
-      n === 1 ? "Your BBQ is getting cold" : "Still craving? Your bag is waiting",
+    return sendMarketing(to, "reminders", n === 1 ? "Your BBQ is getting cold" : "Still craving? Your bag is waiting", (unsubscribe) =>
       layout({
+        unsubscribe,
         eyebrow: "Your bag",
         title: n === 1 ? "You left something on the grill 🔥" : "Your bag is still waiting for you",
         body: p("We saved your bag so you can pick up right where you left off:") + box(p(esc(itemsText)).replace("margin:0 0 12px", "margin:0")) + p("Today's batch goes fast, so don't wait too long!"),
@@ -325,17 +343,15 @@ export const emails = {
     );
   },
   craving(to: string, productName: string, url: string) {
-    return sendEmail(
-      to,
-      `Craving ${productName} again?`,
-      layout({ eyebrow: "We miss you", title: `Time for more ${esc(productName)}?`, body: p("It's been a little while! Your favourite is fresh off the grill and just one tap away."), cta: { label: "Order again", url } }),
+    return sendMarketing(to, "reminders", `Craving ${productName} again?`, (unsubscribe) =>
+      layout({ unsubscribe, eyebrow: "We miss you", title: `Time for more ${esc(productName)}?`, body: p("It's been a little while! Your favourite is fresh off the grill and just one tap away."), cta: { label: "Order again", url } }),
     );
   },
   backInStock(to: string, productName: string, url: string) {
     return sendEmail(
       to,
       `${productName} is back on the grill`,
-      layout({ eyebrow: "Good news", title: `${esc(productName)} is back! 🔥`, body: p("The one you were waiting for is available again. Today's batch goes fast, so grab yours while it's hot."), cta: { label: "Order now", url } }),
+      layout({ eyebrow: "Good news", title: `${esc(productName)} is back! 🔥`, body: p("The one you were waiting for is available again. Today's batch goes fast, so grab yours while it's hot.") + p(`<span style="color:${C.smoke}">You asked us to tell you when it was back. This is a one-time alert.</span>`), cta: { label: "Order now", url } }),
     );
   },
   referralReward(to: string, rewardCode: string) {

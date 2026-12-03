@@ -69,8 +69,12 @@ test.describe("customer account", () => {
     await page.goto("/account/settings");
     await page.getByTestId("marketing-toggle").click();
     await expect(page.getByTestId("marketing-toggle")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("reminders-toggle")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("reminders-toggle").click();
+    await expect(page.getByTestId("reminders-toggle")).toHaveAttribute("aria-checked", "false");
     const data = await (await page.request.get("/account/export")).json();
     expect(data.account.email).toBe(email);
+    expect(data.emailOptOuts.map((o: { kind: string }) => o.kind)).toEqual(["reminders"]);
     expect(data.addresses).toHaveLength(1);
 
     // Delete: wrong password rejected, then deleted (orders kept)

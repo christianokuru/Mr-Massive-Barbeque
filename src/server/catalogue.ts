@@ -316,6 +316,10 @@ export type StoreSettings = {
   whatsappNumber: string | null;
   bannerDesktop: string | null;
   bannerMobile: string | null;
+  /** Business identity (FCCPA). Null until the owner fills it in Admin → Settings. */
+  legalName: string | null;
+  rcNumber: string | null;
+  businessPhone: string | null;
 };
 
 export async function getSettings(): Promise<StoreSettings> {
@@ -327,6 +331,9 @@ export async function getSettings(): Promise<StoreSettings> {
     whatsappNumber: row?.whatsappNumber ?? null,
     bannerDesktop: row?.bannerDesktop ?? null,
     bannerMobile: row?.bannerMobile ?? null,
+    legalName: row?.legalName ?? null,
+    rcNumber: row?.rcNumber ?? null,
+    businessPhone: row?.businessPhone ?? null,
   };
 }
 

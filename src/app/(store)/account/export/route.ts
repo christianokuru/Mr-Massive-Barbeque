@@ -13,7 +13,7 @@ export async function GET() {
 
   const { id, email } = session.user;
   const e = email.toLowerCase();
-  const [profile, addresses, favourites, orders, reviews, quiz, subscriber, alerts, referral] = await Promise.all([
+  const [profile, addresses, favourites, orders, reviews, quiz, subscriber, alerts, referral, optOuts] = await Promise.all([
     db.select().from(s.profile).where(eq(s.profile.userId, id)),
     db.select().from(s.address).where(eq(s.address.userId, id)),
     db.select().from(s.favourite).where(eq(s.favourite.userId, id)),
@@ -23,6 +23,7 @@ export async function GET() {
     db.select().from(s.subscriber).where(eq(s.subscriber.email, e)),
     db.select().from(s.stockAlert).where(eq(s.stockAlert.email, e)),
     db.select().from(s.referralCode).where(eq(s.referralCode.userId, id)),
+    db.select().from(s.emailOptOut).where(eq(s.emailOptOut.email, e)),
   ]);
   const items = orders.length
     ? await db.select().from(s.orderItem).where(inArray(s.orderItem.orderId, orders.map((o) => o.id)))
@@ -38,6 +39,7 @@ export async function GET() {
     reviews,
     quizResults: quiz,
     newsletter: subscriber[0] ?? null,
+    emailOptOuts: optOuts,
     stockAlerts: alerts,
     referralCode: referral[0]?.code ?? null,
   };

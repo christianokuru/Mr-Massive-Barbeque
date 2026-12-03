@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { Download, MapPin } from "lucide-react";
 import { db } from "@/db";
 import * as s from "@/db/schema";
-import { DeleteAccount, MarketingToggle, PasswordForm, ProfileForm, SignOutButton } from "@/components/account/account-ui";
+import { DeleteAccount, EmailToggle, PasswordForm, ProfileForm, SignOutButton } from "@/components/account/account-ui";
+import { optOutsFor } from "@/server/email-prefs";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
@@ -24,6 +25,7 @@ function Card({ title, children, id }: { title: string; children: React.ReactNod
 export default async function SettingsPage() {
   const session = await requireUser("/account/settings");
   const [profile] = await db.select().from(s.profile).where(eq(s.profile.userId, session.user.id));
+  const optOuts = await optOutsFor(session.user.email);
   const hasPassword = (await db.$count(s.account, eq(s.account.userId, session.user.id))) > 0;
   return (
     <div className="flex flex-col gap-6">
@@ -42,7 +44,11 @@ export default async function SettingsPage() {
       ) : null}
       <Card title="Privacy" id="privacy">
         <div className="flex flex-col gap-6">
-          <MarketingToggle initial={profile?.marketingOptIn ?? false} />
+          <div className="flex flex-col gap-5">
+            <p className="-mb-1 text-sm font-bold text-muted-foreground">Emails · order receipts and delivery updates always arrive</p>
+            <EmailToggle kind="offers" initial={(profile?.marketingOptIn ?? false) && !optOuts.has("offers")} />
+            <EmailToggle kind="reminders" initial={!optOuts.has("reminders")} />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <span>
               <span className="block font-bold">Download my data</span>

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import * as s from "@/db/schema";
 import { emailSchema } from "@/lib/validation";
 import { emails } from "@/server/email";
+import { optIn } from "@/server/email-prefs";
 import { enforceRateLimit, RateLimitError } from "@/server/rate-limit";
 
 export type SimpleResult = { ok: true; message: string } | { ok: false; error: string };
@@ -18,6 +19,8 @@ export async function subscribeNewsletter(emailRaw: string, source = "newsletter
     const email = emailSchema.safeParse(emailRaw);
     if (!email.success) return { ok: false, error: "Enter a valid email address." };
     const src = z.enum(["newsletter", "quiz", "footer", "popup"]).catch("newsletter").parse(source);
+    // Signing up again is fresh consent: clears an earlier "unsubscribe from offers".
+    await optIn(email.data, "offers");
     const inserted = await db.insert(s.subscriber).values({ email: email.data, source: src }).onConflictDoNothing().returning();
     if (inserted.length) await emails.welcome(email.data, WELCOME_CODE);
     return {

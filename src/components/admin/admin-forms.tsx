@@ -230,7 +230,11 @@ export function ZoneRow({ zone }: { zone: ZoneValue }) {
 
 /* ───────────── Settings ───────────── */
 
-export function SettingsForm({ initial }: { initial: { whatsappNumber: string; bannerDesktop: string; bannerMobile: string } }) {
+export function SettingsForm({
+  initial,
+}: {
+  initial: { whatsappNumber: string; bannerDesktop: string; bannerMobile: string; legalName: string; rcNumber: string; businessPhone: string };
+}) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -261,6 +265,24 @@ export function SettingsForm({ initial }: { initial: { whatsappNumber: string; b
         <span className="text-sm font-bold">Announcement banner (mobile, shorter)</span>
         <input name="bannerMobile" className={input} value={v.bannerMobile} onChange={(e) => setV({ ...v, bannerMobile: e.target.value })} maxLength={80} />
       </label>
+      <div className="flex flex-col gap-4 border-t border-line pt-5">
+        <div>
+          <p className="font-bold">Business details</p>
+          <p className="text-xs text-muted-foreground">Nigerian consumer law (FCCPA) expects shops to show who they are. Each one appears in the footer, Terms and Contact page once filled. Leave empty until you have them.</p>
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">Registered business name (CAC)</span>
+          <input name="legalName" className={input} value={v.legalName} onChange={(e) => setV({ ...v, legalName: e.target.value })} maxLength={120} placeholder="e.g. Massive Barbeque Enterprises" />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">CAC number</span>
+          <input name="rcNumber" className={input} value={v.rcNumber} onChange={(e) => setV({ ...v, rcNumber: e.target.value })} maxLength={20} placeholder="RC 1234567 or BN 1234567" />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">Customer phone line</span>
+          <input name="businessPhone" className={input} value={v.businessPhone} onChange={(e) => setV({ ...v, businessPhone: e.target.value })} maxLength={20} placeholder="0803 123 4567" inputMode="tel" />
+        </label>
+      </div>
       {error ? <p className="text-sm font-bold text-chili" role="alert" data-testid="settings-error">{error}</p> : null}
       <button type="submit" disabled={pending} className={cn(btn, "w-fit bg-bonnet")} data-testid="save-settings">Save settings</button>
     </form>

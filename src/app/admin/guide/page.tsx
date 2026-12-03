@@ -278,7 +278,8 @@ const SECTIONS: Section[] = [
         <p><strong>Regulars</strong> shows the people who buy again and again (2 or more paid orders), including guests who checked out without an account. For each one you see how many times they&apos;ve ordered, how much they&apos;ve spent, how often they order (for example &quot;about every 7 days&quot;) and the items they pick most. The box on the right lists what your regulars buy most, so you know what never to run out of. Use the buttons at the top to look at the last 30 days, 90 days, a year or all time.</p>
         <Tip>If a regular&apos;s &quot;last order&quot; date is red, they haven&apos;t ordered in over a month. Send them a WhatsApp with a coupon code to win them back.</Tip>
         <p><strong>Abandoned bags</strong> shows people who put food in their bag but didn&apos;t pay. The website emails them a reminder automatically (at most twice, so nobody gets spammed). If we have their phone number, a <strong>WhatsApp</strong> button lets you nudge them personally.</p>
-        <p><strong>Subscribers</strong> is your mailing list. Tap <strong>CSV</strong> to download it for an email campaign.</p>
+        <p><strong>Subscribers</strong> is your mailing list. Tap <strong>CSV</strong> to download it for an email campaign. Below it, <strong>Unsubscribed</strong> lists people who asked to stop getting emails.</p>
+        <Note>The law (NDPA) says you must never email offers to someone who unsubscribed. The website already skips them. If you send a campaign from another tool, that tool must have its own unsubscribe link, and never import anyone from the Unsubscribed list.</Note>
       </>
     ),
   },
@@ -305,13 +306,14 @@ const SECTIONS: Section[] = [
     id: "settings",
     title: "Store settings",
     icon: Settings,
-    intro: "WhatsApp button and the announcement banner.",
+    intro: "WhatsApp button, the announcement banner and your business details.",
     body: (
       <>
         <ul className="flex flex-col gap-2">
           <Status name="WhatsApp number">Shows the green chat button on every page. On an item&apos;s page, the message is pre-filled with that item&apos;s name. Leave it empty to hide the button.</Status>
           <Status name="Banner (desktop)">The dark strip at the very top of the website on computers. Great for offers and free-delivery messages.</Status>
           <Status name="Banner (mobile)">A shorter version for phones. Keep it under about 40 characters so it fits.</Status>
+          <Status name="Business details">Your registered business name, CAC number (RC… or BN…) and customer phone line. Nigerian consumer law expects shops to show who they are. They appear in the footer, Terms and Contact page once filled. Leave them empty until you have them.</Status>
         </ul>
         <p>Changes show on the website as soon as you tap <strong>Save settings</strong>.</p>
       </>
@@ -350,6 +352,7 @@ const SECTIONS: Section[] = [
         <Status name="Orders">Order confirmed (with receipt), on the grill, out for delivery / ready for pickup, delivered, cancelled, refunded.</Status>
         <Status name="Reminders">Items left in the bag (max 2), &quot;craving it again?&quot;, and &quot;back on the grill&quot; when a sold-out item returns.</Status>
         <Status name="Rewards">Welcome code, and referral reward codes.</Status>
+        <Status name="Unsubscribe">Every offer and reminder email has an <strong>Unsubscribe</strong> link. Customers can also switch offers and reminders off in their account. Order emails always arrive.</Status>
         <Status name="To you">A copy of every new paid order, and a warning if a payment needs checking.</Status>
       </ul>
     ),

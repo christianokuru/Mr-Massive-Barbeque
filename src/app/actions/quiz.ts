@@ -6,6 +6,7 @@ import * as s from "@/db/schema";
 import { emailSchema } from "@/lib/validation";
 import { getAllProductCards } from "@/server/catalogue";
 import { emails } from "@/server/email";
+import { optIn } from "@/server/email-prefs";
 import { enforceRateLimit, RateLimitError } from "@/server/rate-limit";
 import { getSession } from "@/server/session";
 
@@ -65,6 +66,7 @@ export async function submitQuiz(input: { answers: QuizAnswers; email?: string }
     .returning({ id: s.quizResult.id });
 
   if (email) {
+    await optIn(email, "offers");
     const ins = await db.insert(s.subscriber).values({ email, source: "quiz" }).onConflictDoNothing().returning();
     if (ins.length) await emails.welcome(email, "WELCOME10");
   }

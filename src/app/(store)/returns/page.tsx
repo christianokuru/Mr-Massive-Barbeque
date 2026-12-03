@@ -14,6 +14,8 @@ export default function Returns() {
       <p>Refunds go back to the card or account you paid with through Paystack. Banks usually take 3–10 working days to show them.</p>
       <h2>Late or failed delivery</h2>
       <p>If your order doesn&apos;t arrive or arrives very late, tell us and we&apos;ll sort it out, including a refund of the delivery fee where it&apos;s our fault.</p>
+      <h2>How long we take to reply</h2>
+      <p>We reply to every complaint within 24 hours and aim to fix it within 3 working days. If we can&apos;t agree, you can contact the Federal Competition and Consumer Protection Commission (FCCPC) at <a href="https://fccpc.gov.ng" target="_blank" rel="noopener noreferrer">fccpc.gov.ng</a>.</p>
     </InfoPage>
   );
 }

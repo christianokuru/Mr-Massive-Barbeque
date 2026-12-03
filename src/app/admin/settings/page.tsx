@@ -16,7 +16,7 @@ export default async function Settings() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-[length:clamp(26px,7.5vw,36px)] leading-none md:text-heading-lg">Store settings</h1>
-      <SettingsForm initial={{ whatsappNumber: row?.whatsappNumber ? `+${row.whatsappNumber}` : "", bannerDesktop: row?.bannerDesktop ?? "", bannerMobile: row?.bannerMobile ?? "" }} />
+      <SettingsForm initial={{ whatsappNumber: row?.whatsappNumber ? `+${row.whatsappNumber}` : "", bannerDesktop: row?.bannerDesktop ?? "", bannerMobile: row?.bannerMobile ?? "", legalName: row?.legalName ?? "", rcNumber: row?.rcNumber ?? "", businessPhone: row?.businessPhone ?? "" }} />
     </div>
   );
 }

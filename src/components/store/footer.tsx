@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/lib/site";
+import { getSettings } from "@/server/catalogue";
 import { CookieSettingsLink } from "./consent";
 import { NewsletterForm } from "./newsletter-form";
 
@@ -35,6 +36,23 @@ const cols = [
     ],
   },
 ];
+
+/** Registered name, CAC number and phone (FCCPA), shown once the owner fills them in. */
+async function BusinessLine() {
+  const { legalName, rcNumber, businessPhone } = await getSettings();
+  const parts = [legalName ?? siteConfig.name, rcNumber, siteConfig.pickup.full].filter(Boolean);
+  return (
+    <p data-testid="business-line">
+      © {parts.join(" · ")}
+      {businessPhone ? (
+        <>
+          {" · "}
+          <a href={`tel:${businessPhone.replace(/[^\d+]/g, "")}`} className="hover:text-cream hover:underline">{businessPhone}</a>
+        </>
+      ) : null}
+    </p>
+  );
+}
 
 export function Footer() {
   return (
@@ -77,7 +95,7 @@ export function Footer() {
       </div>
       <div className="border-t border-cream/15">
         <div className="container-page flex flex-col gap-3 py-6 text-sm text-cream/70 md:flex-row md:items-center md:justify-between">
-          <p>© {siteConfig.name} · Lagos, Nigeria · Grilled to perfection, served with love.</p>
+          <BusinessLine />
           <div className="flex flex-wrap items-center gap-4">
             <CookieSettingsLink className="hover:text-cream hover:underline" />
             <span>

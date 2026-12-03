@@ -103,7 +103,8 @@ Money = integer **kobo**. All timestamps `timestamptz`; displayed in `Africa/Lag
 - `quiz_result` (id, user_id null, email, answers json, recommendations, created_at)
 - `push_subscription` (user_id, endpoint unique, keys, created_at): admin devices
 - `order_push` (order_id, endpoint, keys) unique(order_id, endpoint): customer alerts for one order (guests too); deleted when the order finishes
-- `store_settings` (singleton: whatsapp_number, banner_desktop, banner_mobile)
+- `store_settings` (singleton: whatsapp_number, banner_desktop, banner_mobile, legal_name, rc_number, business_phone)
+- `email_opt_out` (email, kind offers|reminders, source link|one-click|account|admin) pk(email,kind): "do not email" list, kept after account deletion
 - `throttle` (key, count, window_start): app rate limits
 
 DB check constraints: price > 0, stock ≥ 0, qty ranges, rating 1–5, reminders 0–2.
@@ -138,6 +139,7 @@ DB check constraints: price > 0, stock ≥ 0, qty ranges, rating 1–5, reminder
 | `GET/POST/DELETE /api/orders/[number]/push` | Customer alerts for one order (owner session or email; rate limited; active orders only) |
 | `GET /api/admin/orders.csv`, `/api/admin/subscribers.csv` | CSV exports (formula-neutralised) |
 | `GET /account/export` | Customer's own data (JSON) |
+| `POST /api/unsubscribe?e=&k=&t=` | RFC 8058 one-click unsubscribe (HMAC-signed link, no session) |
 
 ## Security model
 
@@ -148,7 +150,7 @@ DB check constraints: price > 0, stock ≥ 0, qty ranges, rating 1–5, reminder
 - Escape LIKE wildcards; JSON-LD `<` escaped; CSV formula injection neutralised; `ON CONFLICT DO NOTHING` for concurrent inserts.
 - Headers: CSP (`frame-ancestors 'none'`, `object-src 'none'`, allow Paystack/analytics/storage hosts), HSTS + `upgrade-insecure-requests` only on https, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, no `x-powered-by`.
 - Push: only the admin saves `push_subscription` rows; customers only `order_push` for an order they can prove access to; endpoints must be https on FCM / Mozilla / Apple / Windows push hosts (SSRF guard); admin alerts go only to the `ADMIN_EMAIL` user's devices; drop 404/410; SW opens same-origin URLs only.
-- NDPA/GDPR: marketing opt-in, data export, account deletion with password (orders kept, `user_id` nulled).
+- NDPA/GDPR: marketing opt-in, data export, account deletion with password (orders kept, `user_id` nulled). Offer/reminder emails go through `sendMarketing()` (opt-out check + unsubscribe footer + `List-Unsubscribe` headers); links signed with HMAC (`UNSUBSCRIBE_SECRET` or `BETTER_AUTH_SECRET`). Full legal checklist: `docs/LEGAL-NIGERIA.md`.
 - Secrets only in env vars; `.env*` ignored except `.env.example`.
 
 ## Rendering & caching

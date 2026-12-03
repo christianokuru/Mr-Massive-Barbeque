@@ -244,6 +244,9 @@ export function CheckoutForm({
           {placing ? "Placing order…" : `Pay ${q?.total ?? ""}`}
         </button>
         <p className="text-center text-xs text-muted-foreground">Secured by Paystack · Card, transfer or USSD. Your order is held for 60 minutes while you pay.</p>
+        <p className="text-center text-xs text-muted-foreground">
+          By paying you confirm you&apos;re 18 or older and agree to our <a href="/terms" className="underline">terms</a> and <a href="/privacy" className="underline">privacy policy</a>.
+        </p>
       </aside>
     </form>
   );

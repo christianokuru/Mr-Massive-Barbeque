@@ -14,9 +14,10 @@ export const instant = false;
 
 export default async function Subscribers() {
   await requireAdmin();
-  const [rows, [total]] = await Promise.all([
+  const [rows, [total], optOuts] = await Promise.all([
     db.select().from(s.subscriber).orderBy(desc(s.subscriber.createdAt)).limit(500),
     db.select({ n: count() }).from(s.subscriber),
+    db.select().from(s.emailOptOut).orderBy(desc(s.emailOptOut.createdAt)).limit(500),
   ]);
   return (
     <div className="flex flex-col gap-5">
@@ -33,6 +34,26 @@ export default async function Subscribers() {
       ) : (
         <EmptyState title="No subscribers yet" body="Footer sign-ups, quiz emails and opted-in customers appear here." />
       )}
+      <section className="flex flex-col gap-3" data-testid="unsubscribed">
+        <div>
+          <h2 className="text-heading-sm">Unsubscribed <span className="text-muted-foreground">({optOuts.length})</span></h2>
+          <p className="text-sm text-muted-foreground">
+            The law (NDPA) says these people must not get the kind of email they stopped. The site already skips them. If you send emails from another tool, never import these addresses.
+          </p>
+        </div>
+        {optOuts.length ? (
+          <ul className="divide-y divide-line rounded-card bg-white px-4">
+            {optOuts.map((r) => (
+              <li key={`${r.email}:${r.kind}`} className="flex flex-wrap justify-between gap-2 py-3">
+                <span className="font-bold">{r.email}</span>
+                <span className="text-sm text-muted-foreground">stopped {r.kind} · {r.source} · {formatDate(r.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-card bg-white p-4 text-sm text-muted-foreground">Nobody has unsubscribed.</p>
+        )}
+      </section>
     </div>
   );
 }

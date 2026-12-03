@@ -75,6 +75,7 @@ export function SignUpForm() {
   const [pwError, setPwError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [pending, start] = useTransition();
 
   if (sent) {
@@ -99,6 +100,7 @@ export function SignUpForm() {
         setPwError(null);
         if (name.trim().length < 2) return setError("Enter your name.");
         if (password.length < PASSWORD_MIN) return setPwError(PASSWORD_TOO_WEAK);
+        if (!adult) return setError("Please confirm you're 18 or older.");
         start(async () => {
           const after = `/auth/after?next=${encodeURIComponent(ref ? `/account/rewards?joined=1` : next)}`;
           const { error } = await authClient.signUp.email({ name: name.trim(), email, password, callbackURL: after });
@@ -119,6 +121,10 @@ export function SignUpForm() {
       </label>
       <PasswordField value={password} onChange={(v) => { setPassword(v); if (pwError && v.length >= PASSWORD_MIN) setPwError(null); }} meter autoComplete="new-password" error={pwError} />
       {ref ? <p className="rounded-xl bg-paprika p-3 text-sm">A friend invited you. Use code <strong>{ref.toUpperCase().slice(0, 20)}</strong> at checkout for ₦2,000 off your first order.</p> : null}
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="adult" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-oxblood" data-testid="sign-up-adult" />
+        <span>I&apos;m 18 or older</span>
+      </label>
       <FormError error={error} />
       <Submit pending={pending}>Create account</Submit>
       <p className="text-center text-xs text-muted-foreground">

@@ -12,6 +12,7 @@ import { REVENUE_STATUSES, type OrderStatus } from "@/lib/order-status";
 import { normalizeWhatsapp } from "@/lib/validation";
 import { latestQuiz, listMyOrders } from "@/server/account";
 import { customerFavourites } from "@/server/admin";
+import { optOutsFor } from "@/server/email-prefs";
 import { requireAdmin } from "@/server/session";
 
 export const metadata: Metadata = { title: "Customer" };
@@ -24,6 +25,7 @@ export default async function Customer({ params }: PageProps<"/admin/customers/[
   const { id } = await params;
   const [u] = await db.select().from(s.user).where(eq(s.user.id, id));
   if (!u) notFound();
+  const optOuts = await optOutsFor(u.email);
   const [orders, addresses, [profile], quiz, favs] = await Promise.all([
     listMyOrders(u.id, u.email, 100),
     db.select().from(s.address).where(eq(s.address.userId, u.id)),
@@ -52,7 +54,7 @@ export default async function Customer({ params }: PageProps<"/admin/customers/[
         <div className="rounded-card bg-white p-5"><p className="text-sm font-bold text-muted-foreground">Paid orders</p><p className="font-display text-[length:clamp(24px,7vw,34px)]">{paid.length}</p></div>
         <div className="rounded-card bg-white p-5"><p className="text-sm font-bold text-muted-foreground">Spent (NGN)</p><p className="font-display text-[length:clamp(24px,7vw,34px)]">{formatNaira(spent)}</p></div>
         <div className="rounded-card bg-white p-5"><p className="text-sm font-bold text-muted-foreground">Average order</p><p className="font-display text-[length:clamp(24px,7vw,34px)]">{formatNaira(paid.length ? Math.round(spent / paid.length / 100) * 100 : 0)}</p></div>
-        <div className="rounded-card bg-white p-5"><p className="text-sm font-bold text-muted-foreground">Marketing</p><p className="font-display text-[length:clamp(24px,7vw,34px)]">{profile?.marketingOptIn ? "Opted in" : "No"}</p></div>
+        <div className="rounded-card bg-white p-5"><p className="text-sm font-bold text-muted-foreground">Marketing</p><p className="font-display text-[length:clamp(24px,7vw,34px)]">{profile?.marketingOptIn && !optOuts.has("offers") ? "Opted in" : "No"}</p><p className="text-xs text-muted-foreground">Reminders {optOuts.has("reminders") ? "off" : "on"}</p></div>
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
         <section className="rounded-card bg-white p-5">

@@ -12,6 +12,7 @@ import {
   quickReorder,
   setDefaultAddress,
   setMarketingOptIn,
+  setRemindersOptIn,
   updateProfile,
   type AccountResult,
 } from "@/app/actions/account";
@@ -248,24 +249,31 @@ export function PasswordForm() {
   );
 }
 
-export function MarketingToggle({ initial }: { initial: boolean }) {
+const EMAIL_SWITCH = {
+  offers: { title: "Offers & new menu drops", desc: "Newsletter, welcome code and specials.", action: setMarketingOptIn, testId: "marketing-toggle" },
+  reminders: { title: "Reminders", desc: "Items left in your bag and “craving again?” nudges.", action: setRemindersOptIn, testId: "reminders-toggle" },
+} as const;
+
+/** One email-consent switch. Order updates are never affected. */
+export function EmailToggle({ kind, initial }: { kind: keyof typeof EMAIL_SWITCH; initial: boolean }) {
   const [on, setOn] = useState(initial);
   const [pending, start] = useTransition();
+  const c = EMAIL_SWITCH[kind];
   return (
     <label className="flex items-center justify-between gap-4">
       <span>
-        <span className="block font-bold">Offers & new menu drops</span>
-        <span className="text-sm text-muted-foreground">Occasional emails. Order updates always arrive.</span>
+        <span className="block font-bold">{c.title}</span>
+        <span className="text-sm text-muted-foreground">{c.desc}</span>
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={on}
         disabled={pending}
-        data-testid="marketing-toggle"
+        data-testid={c.testId}
         onClick={() =>
           start(async () => {
-            const res = toastResult(await setMarketingOptIn(!on));
+            const res = toastResult(await c.action(!on));
             if (res.ok) setOn(!on);
           })
         }

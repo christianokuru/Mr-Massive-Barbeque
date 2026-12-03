@@ -73,6 +73,8 @@ export async function cleanup() {
   await db.delete(s.review).where(like(s.review.authorName, "Vitest%"));
   await db.delete(s.product).where(like(s.product.slug, `${TEST_PREFIX}-%`));
   await db.delete(s.user).where(like(s.user.email, `${TEST_PREFIX}-%`));
+  await db.delete(s.emailOptOut).where(like(s.emailOptOut.email, `${TEST_PREFIX}-%`));
+  await db.delete(s.subscriber).where(like(s.subscriber.email, `${TEST_PREFIX}-%`));
   // Only the carts these tests created; never real customers' bags.
   if (createdCarts.length) await db.delete(s.cart).where(inArray(s.cart.id, createdCarts.splice(0)));
 }

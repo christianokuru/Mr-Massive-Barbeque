@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail, MapPin, MessageCircle, Package } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Package, Phone } from "lucide-react";
 import { siteConfig } from "@/lib/site";
 import { getSettings } from "@/server/catalogue";
 
 export const metadata: Metadata = { title: "Contact us", description: "Contact Massive Barbeque in Lagos by WhatsApp or email for orders, parties and feedback.", alternates: { canonical: "/contact" } };
 
 export default async function Contact() {
-  const { whatsappNumber } = await getSettings();
+  const { whatsappNumber, businessPhone, legalName, rcNumber } = await getSettings();
   const card = "flex min-w-0 items-center gap-4 rounded-card bg-white p-5 hover:ring-2 hover:ring-oxblood/30";
   return (
     <div className="container-page max-w-3xl py-10 md:py-16">
@@ -19,6 +19,12 @@ export default async function Contact() {
           <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer" className={card}>
             <MessageCircle className="size-8 shrink-0 text-[#25D366]" />
             <span className="min-w-0"><span className="block text-subheading font-bold [overflow-wrap:anywhere]">WhatsApp</span><span className="text-muted-foreground">Fastest for orders and parties</span></span>
+          </a>
+        ) : null}
+        {businessPhone ? (
+          <a href={`tel:${businessPhone.replace(/[^\d+]/g, "")}`} className={card}>
+            <Phone className="size-8 shrink-0 text-oxblood" />
+            <span className="min-w-0"><span className="block text-subheading font-bold [overflow-wrap:anywhere]">{businessPhone}</span><span className="text-muted-foreground">Call us</span></span>
           </a>
         ) : null}
         <a href={`mailto:${siteConfig.email}`} className={card}>
@@ -39,6 +45,11 @@ export default async function Contact() {
           <a key={k} href={url} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line bg-white px-4 py-2 font-bold capitalize">{k === "x" ? "X" : k}</a>
         ))}
       </div>
+      {legalName || rcNumber ? (
+        <p className="mt-8 text-sm text-muted-foreground">
+          {[legalName, rcNumber && `CAC ${rcNumber}`].filter(Boolean).join(" · ")}
+        </p>
+      ) : null}
     </div>
   );
 }

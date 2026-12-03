@@ -7,6 +7,7 @@ Read in this order:
 1. **HANDOVER.md** (this file): state, decisions, to-dos
 2. **ARCHITECTURE.md**: the approved architecture (data model, flows, APIs, security, caching, tests)
 3. **CLAUDE.md**: the working rules Claude must follow (checks before push, test database, money in kobo…)
+4. **docs/LEGAL-NIGERIA.md**: Nigerian laws (NDPA, FCCPA, tax, ARCON), what the site does about each, owner to-dos
 4. **Admin → Guide** on the live site: how the owner runs the shop day to day
 
 Owner's preferences: short answers in plain English, no jargon. If the owner says **"don't code"**, explain and recommend only.
@@ -40,7 +41,7 @@ Customers order and pay online (Paystack) for delivery across Lagos or pickup in
 
 ## 3. Before going live (to-do)
 
-1. **Apply the newest database change to main.** The `order_push` table (customer phone alerts) exists on dev only. Run once:
+1. **Apply the newest database changes to main.** The `order_push` table (customer phone alerts), the `email_opt_out` table and the business-details columns (migration `0003`) exist on dev only. Run once:
    `DATABASE_URL="<main connection string>" npx drizzle-kit migrate`
 2. **Point Vercel at main:** set `DATABASE_URL` to the **main** branch (pooled) string, then redeploy.
 3. **Sign up the admin again** on the live site with the `ADMIN_EMAIL` address (main has no accounts).
@@ -49,6 +50,7 @@ Customers order and pay online (Paystack) for delivery across Lagos or pickup in
 6. **VAPID keys** (phone alerts): add all three to Vercel. The private key was shared in a chat, so generate a new pair before launch (`npx web-push generate-vapid-keys`).
 7. **WhatsApp number:** set it in Admin → Settings (it was reset to empty).
 8. **Hosting:** the client can't pay for hosting. Vercel Hobby doesn't allow commercial use. See decision D7 below.
+9. **Legal (Nigeria):** fill in Admin → Settings → **Business details** (CAC name and number, phone) once registered; register with the **NDPC**; ask an accountant about VAT. Full checklist: `docs/LEGAL-NIGERIA.md`.
 
 ---
 
@@ -118,6 +120,7 @@ Vercel (Next.js 16 app, region fra1, daily cron)
 | D6 | All tests on the Neon **dev** branch (`test-db.ts` refuses otherwise) | Tests once changed live settings by accident | Testing on live |
 | D7 | Hosting: stay on Vercel for the demo; for a ₦0 live launch use **Oracle Cloud Always Free VM + Cloudflare free CDN** | Client can't pay; every feature works there and it never pauses | Cloudflare Workers free (measured 5.9 MB vs 3 MB limit; cache components not fully supported), Netlify free (site pauses when 300 credits run out), Vercel Hobby (no commercial use) |
 | D8 | Live order status by polling (adaptive 10s/30s), not WebSockets | Light, reliable on serverless; seconds don't matter for food | WebSockets/SSE (needs extra service) |
+| D9 | Email consent: offers need opt-in, reminders are legitimate interest; both stoppable via signed link, RFC 8058 one-click and account switches; `email_opt_out` list kept after account deletion | NDPA s.26/s.36, Gmail/Yahoo bulk-sender rules | One "unsubscribe from everything" flag (customers lose order emails, or can't keep reminders separately) |
 | D9 | Customer phone alerts per order (`order_push`), guests included | No account needed; auto-removed when the order ends | n/a |
 | D10 | Emails via Resend with a branded table layout (11px body) | Works in Gmail/Outlook; warm tone requested by owner | n/a |
 | D11 | Link preview card drawn from local JPG/PNG/TTF files | The image renderer can't read WebP | Remote WebP hero |
@@ -128,7 +131,7 @@ Vercel (Next.js 16 app, region fra1, daily cron)
 
 Set in Vercel → Settings → Environment Variables, and in `.env.local` for local work. Full notes in `.env.example`.
 
-- **App:** `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`
+- **App:** `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `UNSUBSCRIBE_SECRET` (optional; signs unsubscribe links, falls back to `BETTER_AUTH_SECRET`)
 - **Database:** `DATABASE_URL` (Vercel: main when live; local: dev), `TEST_DATABASE_URL` (always dev), `LIVE_DATABASE_URL` (local only, for migrations)
 - **Images:** `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_REGION`, `NEON_STORAGE_BUCKET`, `NEON_STORAGE_ACCESS_KEY_ID`, `NEON_STORAGE_SECRET_ACCESS_KEY`, `NEXT_PUBLIC_MEDIA_URL`
 - **Admin + cron:** `ADMIN_EMAIL`, `CRON_SECRET`
@@ -158,8 +161,8 @@ npm run typecheck && npm run lint && npm run build   # must pass before every pu
 
 ## 8. Features at a glance
 
-**Store:** menu with sizes and combos, search and filters, food quiz, bag (fast repeat taps can't add twice), checkout (delivery zones or pickup), coupons and referrals, Paystack, order tracking with **live updates**, **phone alerts**, reviews from real buyers, favourites, saved addresses, rewards page, data export and account deletion, cookie consent, offline page, installable app (PWA), SEO (structured data, sitemap, link preview card).
+**Store:** menu with sizes and combos, search and filters, food quiz, bag (fast repeat taps can't add twice), checkout (delivery zones or pickup), coupons and referrals, Paystack, order tracking with **live updates**, **phone alerts**, reviews from real buyers, favourites, saved addresses, rewards page, data export and account deletion, **email unsubscribe** (link + inbox one-click + account switches for offers and reminders), 18+ confirmation, cookie consent, offline page, installable app (PWA), SEO (structured data, sitemap, link preview card).
 
-**Admin:** dashboard with sales chart and **phone alerts**, orders (search by phone, CSV, status changes with rider details), products (image upload), combos, categories, coupons, shipping zones, customers, **Regulars** (repeat customers and what they always order), abandoned bags, subscribers, reviews moderation, settings (WhatsApp, banners), and a plain-English **Guide**.
+**Admin:** dashboard with sales chart and **phone alerts**, orders (search by phone, CSV, status changes with rider details), products (image upload), combos, categories, coupons, shipping zones, customers, **Regulars** (repeat customers and what they always order), abandoned bags, subscribers (with the Unsubscribed list), reviews moderation, settings (WhatsApp, banners, business details), and a plain-English **Guide**.
 
 **Automatic:** daily job (expire unpaid orders and return stock, abandoned-bag emails, "craving again?" reminders, back-in-stock alerts, clean-ups); branded emails for every step.

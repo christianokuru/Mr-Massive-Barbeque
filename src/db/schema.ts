@@ -507,6 +507,23 @@ export const subscriber = pgTable("subscriber", {
   createdAt: createdAt(),
 });
 
+/**
+ * "Do not email" list (NDPA: consent can be withdrawn at any time). One row per
+ * email + kind. Kept after account deletion so the opt-out is still honoured.
+ * offers = newsletter, welcome code, promos. reminders = bag and reorder nudges.
+ */
+export const emailOptOut = pgTable(
+  "email_opt_out",
+  {
+    email: text().notNull(),
+    kind: text({ enum: ["offers", "reminders"] }).notNull(),
+    /** link (email footer), one-click (inbox button), account (settings), admin */
+    source: text().notNull().default("link"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.email, t.kind] })],
+);
+
 export const stockAlert = pgTable(
   "stock_alert",
   {
@@ -587,6 +604,10 @@ export const storeSettings = pgTable(
     whatsappNumber: text(),
     bannerDesktop: text(),
     bannerMobile: text(),
+    /** Business identity (FCCPA). Shown in footer, terms and contact once filled. */
+    legalName: text(),
+    rcNumber: text(),
+    businessPhone: text(),
     updatedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [check("store_settings_singleton", sql`${t.id} = 1`)],

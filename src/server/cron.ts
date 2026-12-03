@@ -27,6 +27,8 @@ export async function sendAbandonedBagEmails() {
       and (c.reminders_sent = 0 or c.last_reminder_at < now() - interval '24 hours')
       -- don't nag people who already ordered since
       and not exists (select 1 from "order" o where o.email = lower(coalesce(c.email, u.email)) and o.created_at > c.last_active_at and o.status <> 'cancelled')
+      -- honour "stop reminders" (NDPA)
+      and not exists (select 1 from email_opt_out x where x.email = lower(coalesce(c.email, u.email)) and x.kind = 'reminders')
     group by c.id, u.email
     limit 100
   `);
@@ -59,6 +61,7 @@ export async function sendCravingReminders() {
     join product p on p.id = pd.product_id and p.status = 'active'
     where pd.last_paid + make_interval(days => p.reorder_days) <= now()
       and pd.last_paid > now() - interval '120 days'
+      and not exists (select 1 from email_opt_out x where x.email = lower(pd.email) and x.kind = 'reminders')
       and not exists (select 1 from reminder_log r where r.kind = 'craving' and r.key = pd.email || ':' || p.id || ':' || to_char(pd.last_paid, 'YYYYMMDD'))
     limit 100
   `);

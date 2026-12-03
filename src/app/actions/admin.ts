@@ -418,6 +418,15 @@ const settingsSchema = z.object({
   whatsappNumber: z.string().trim().max(20),
   bannerDesktop: z.string().trim().max(140),
   bannerMobile: z.string().trim().max(80),
+  legalName: z.string().trim().max(120).default(""),
+  rcNumber: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^((RC|BN)\s?)?\d{3,10}$/i, "CAC number looks like RC 1234567 or BN 1234567.")
+    .or(z.literal(""))
+    .default(""),
+  businessPhone: z.string().trim().max(20).regex(/^\+?[\d\s-]{7,20}$/, "Enter a valid phone number.").or(z.literal("")).default(""),
 });
 
 export async function saveSettings(input: z.input<typeof settingsSchema>): Promise<AdminResult> {
@@ -429,13 +438,18 @@ export async function saveSettings(input: z.input<typeof settingsSchema>): Promi
       wa = normalizeWhatsapp(d.whatsappNumber);
       if (!wa) return fail("Enter a valid WhatsApp number, e.g. 0803 123 4567 or +234 803 123 4567.");
     }
+    const values = {
+      whatsappNumber: wa,
+      bannerDesktop: d.bannerDesktop || null,
+      bannerMobile: d.bannerMobile || null,
+      legalName: d.legalName || null,
+      rcNumber: d.rcNumber ? d.rcNumber.toUpperCase().replace(/^(RC|BN)\s?/, "$1 ") : null,
+      businessPhone: d.businessPhone || null,
+    };
     await db
       .insert(s.storeSettings)
-      .values({ id: 1, whatsappNumber: wa, bannerDesktop: d.bannerDesktop || null, bannerMobile: d.bannerMobile || null })
-      .onConflictDoUpdate({
-        target: s.storeSettings.id,
-        set: { whatsappNumber: wa, bannerDesktop: d.bannerDesktop || null, bannerMobile: d.bannerMobile || null, updatedAt: sql`now()` },
-      });
+      .values({ id: 1, ...values })
+      .onConflictDoUpdate({ target: s.storeSettings.id, set: { ...values, updatedAt: sql`now()` } });
     updateTag("settings");
     refresh();
     return ok("Settings saved");
