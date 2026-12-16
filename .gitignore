@@ -45,3 +45,8 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Cloudflare local secrets
+.dev.vars*
+.wrangler
+.open-next

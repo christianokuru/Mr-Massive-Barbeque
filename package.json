@@ -20,6 +20,7 @@
     "@aws-sdk/client-s3": "^3.1177.0",
     "@base-ui/react": "^1.9.0",
     "@neondatabase/serverless": "^1.2.1",
+    "@opennextjs/cloudflare": "^1.21.0",
     "better-auth": "^1.7.28",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -54,6 +55,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "wrangler": "^4.174.0"
   }
 }

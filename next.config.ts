@@ -48,6 +48,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Cloudflare Workers: the compressed resume cache fails to unpack there (RangeError), hanging PPR pages.
+  experimental: { disableResumeDataCacheCompression: true },
   poweredByHeader: false,
   reactStrictMode: true,
   // Tailwind v4 runs as a Turbopack loader (from create-next-app).
