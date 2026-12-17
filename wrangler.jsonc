@@ -14,6 +14,8 @@
       { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
     ]
   },
+  // Tag invalidation (updateTag) lives in KV. The DO tag cache class stays exported so the v1 migration is valid.
+  "kv_namespaces": [{ "binding": "NEXT_TAG_CACHE_KV", "id": "5a9030dea7264005925cc6b7ca0b6e6e" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }],
   // Hyperdrive: warm connection pool to Neon. Create with query caching OFF:
   //   npx wrangler hyperdrive create massive-barbeque-db --connection-string="<neon direct (non-pooler) url>" --caching-disabled

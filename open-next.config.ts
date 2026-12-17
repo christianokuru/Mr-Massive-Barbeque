@@ -1,13 +1,11 @@
-// Cloudflare Workers build (OpenNext). Cache lives in Cloudflare:
-// R2 = cached pages and "use cache" data, Durable Objects = tags (updateTag when admin edits),
-// Durable Object queue = background refresh when cacheLife expires.
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
 import doQueue from "@opennextjs/cloudflare/overrides/queue/do-queue";
-import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sharded-tag-cache";
+import kvNextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/kv-next-tag-cache";
 
+// Pages and data → R2. Revalidation queue → Durable Object. Tag invalidation (updateTag) → KV.
 export default defineCloudflareConfig({
   incrementalCache: r2IncrementalCache,
-  tagCache: doShardedTagCache({ baseShardSize: 12 }),
+  tagCache: kvNextTagCache,
   queue: doQueue,
 });
