@@ -7,7 +7,6 @@ import { SectionHeading } from "@/components/store/bits";
 import { jsonLd } from "@/lib/csv";
 import { siteConfig } from "@/lib/site";
 import { getAllProductCards, getCategories, getCombos, getOccasions } from "@/server/catalogue";
-import { mediaBase } from "@/server/storage";
 
 export default async function Home() {
   const [products, categories, occasions, combos] = await Promise.all([
@@ -18,7 +17,8 @@ export default async function Home() {
   ]);
   const featured = products.filter((p) => !p.isSide).slice(0, 6);
   const sides = products.filter((p) => p.isSide).slice(0, 4);
-  const hero = `${mediaBase()}/site/hero-grilled-fish.webp`;
+  // Hero photo: Pexels #19034916 (free Pexels licence, no attribution required).
+  const hero = "/images/hero-grilled-fish.webp";
 
   const org = {
     "@context": "https://schema.org",
@@ -26,7 +26,7 @@ export default async function Home() {
     name: siteConfig.name,
     url: siteConfig.url,
     logo: `${siteConfig.url}/brand/logo.png`,
-    image: hero,
+    image: `${siteConfig.url}${hero}`,
     servesCuisine: ["Nigerian", "Barbecue", "Grilled fish"],
     priceRange: "₦₦",
     address: {
@@ -60,7 +60,7 @@ export default async function Home() {
 
       {/* Hero: full-bleed photograph with a cream panel anchored bottom-left */}
       <section className="relative isolate flex min-h-[78svh] items-end md:min-h-[86svh]">
-        <Image src={hero} alt="Whole grilled fish with chips, lime and pepper salsa" fill priority sizes="100vw" className="-z-10 object-cover" />
+        <Image src={hero} alt="Whole grilled fish served with chips and salad" fill priority sizes="100vw" className="-z-10 object-cover object-[68%_35%] md:object-center" />
         <div className="container-page pb-6 md:pb-12">
           <div className="max-w-xl rounded-card bg-cream/95 p-6 md:p-10">
             <p className="eyebrow mb-4">Fire-grilled in Lagos</p>
