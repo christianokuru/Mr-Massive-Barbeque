@@ -7,13 +7,18 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "massive-barbeque" }],
   "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "massive-barbeque-opennext-cache" }],
-  "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "massive-barbeque-tag-cache", "database_id": "00000000-0000-0000-0000-000000000000" }],
-  "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }],
   // Hyperdrive: warm connection pool to Neon. Create with query caching OFF:
   //   npx wrangler hyperdrive create massive-barbeque-db --connection-string="<neon direct (non-pooler) url>" --caching-disabled
   // Local dev: set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to the dev database URL.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  // Not created yet (needs Hyperdrive permission). Without it the site uses Neon's driver directly.
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id from wrangler hyperdrive create>" }],
   "placement": { "mode": "smart" },
   "images": { "binding": "IMAGES" },
   "triggers": { "crons": ["0 5 * * *"] },
