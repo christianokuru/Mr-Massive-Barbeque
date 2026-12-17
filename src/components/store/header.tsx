@@ -6,6 +6,8 @@ import { cartCount, getCurrentCartLines } from "@/server/cart";
 import { getSession, isAdminSession } from "@/server/session";
 import { initials } from "@/lib/format";
 import { MobileMenu } from "./mobile-menu";
+import { BagContents } from "./bag-contents";
+import { BagSheet } from "./bag-sheet";
 import { NavLinks } from "./nav-links";
 
 export const NAV = [
@@ -49,19 +51,11 @@ async function AccountBadge() {
 }
 
 async function BagButton() {
-  const count = cartCount(await getCurrentCartLines());
+  const lines = await getCurrentCartLines();
   return (
-    <Link href="/cart" className={iconBtn} aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`} data-testid="bag-button">
-      <ShoppingBag className="size-5" />
-      {count > 0 ? (
-        <span
-          data-testid="bag-count"
-          className="absolute -top-0.5 -right-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-bonnet px-1 text-[11px] font-bold text-char"
-        >
-          {count}
-        </span>
-      ) : null}
-    </Link>
+    <BagSheet count={cartCount(lines)}>
+      <BagContents lines={lines} />
+    </BagSheet>
   );
 }
 

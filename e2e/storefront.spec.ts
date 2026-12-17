@@ -32,8 +32,12 @@ test.describe("storefront", () => {
   });
 
   test("bag: add, triple-tap, combo, qty, checkout validation, coupon, pay", async ({ page, isMobile }) => {
+    // The bag is a slide-over sheet; /cart redirects to the menu with it open.
     await page.goto("/cart");
+    await expect(page.getByTestId("bag-sheet")).toBeVisible();
     await expect(page.getByText("Your bag is empty")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("bag-sheet")).toBeHidden();
 
     await page.goto("/menu/grilled-catfish");
     await page.getByTestId("variant-option").nth(1).click();
@@ -53,7 +57,8 @@ test.describe("storefront", () => {
     await page.getByTestId("add-combo").click();
     await expect(page.getByText("Added to your bag")).toBeVisible();
 
-    await page.goto("/cart");
+    await page.getByTestId("bag-button").click();
+    await expect(page.getByTestId("bag-sheet")).toBeVisible();
     await expect(page.locator("[data-testid=cart-line]:visible")).toHaveCount(2);
     await expect(page.getByTestId("free-delivery-bar")).toBeVisible();
     const qtyBefore = await page.locator("[data-testid=line-qty]:visible").first().innerText();

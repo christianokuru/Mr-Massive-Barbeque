@@ -31,8 +31,8 @@ function Line({ l }: { l: CartLineView }) {
     });
   return (
     <li className={cn("flex gap-4 py-5", pending && "opacity-60")} data-testid="cart-line">
-      <Link href={l.href} className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-sand">
-        {l.imageUrl ? <Image src={l.imageUrl} alt="" fill sizes="96px" className="object-cover" /> : null}
+      <Link href={l.href} className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-sand">
+        {l.imageUrl ? <Image src={l.imageUrl} alt="" fill sizes="80px" className="object-cover" /> : null}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-3">

@@ -81,6 +81,8 @@ const nextConfig: NextConfig = {
       ...Object.entries(old).map(([id, slug]) => ({ source: `/product/${id}`, destination: `/menu/${slug}`, permanent: true })),
       { source: "/product/:id", destination: "/menu", permanent: true },
       { source: "/login", destination: "/sign-in", permanent: true },
+      // The bag is a slide-over sheet now; old links and emails open it over the menu.
+      { source: "/cart", destination: "/menu?bag=open", permanent: false },
     ];
   },
   async headers() {
