@@ -20,7 +20,8 @@
   // Hyperdrive: warm connection pool to Neon. Create with query caching OFF:
   //   npx wrangler hyperdrive create massive-barbeque-db --connection-string="<neon direct (non-pooler) url>" --caching-disabled
   // Local dev: set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE to the dev database URL.
-  // Not created yet (needs Hyperdrive permission). Without it the site uses Neon's driver directly.
+  // NOT USED: Hyperdrive needs the `pg` driver, and `pg` breaks the proxy (proxy.ts) on Workers
+  // ("Promise.prototype.then called on incompatible receiver"). The site uses Neon's driver directly.
   // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id from wrangler hyperdrive create>" }],
   "placement": { "mode": "smart" },
   "images": { "binding": "IMAGES" },
