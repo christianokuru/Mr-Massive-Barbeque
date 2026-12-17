@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 import { addToBag } from "@/app/actions/cart";
+import { openBag } from "@/components/store/bag-sheet";
 import { track } from "@/lib/analytics";
 
 type Item = { variantId?: number; comboId?: number; qty: number };
@@ -13,7 +13,6 @@ type Meta = { id: string; name: string; variant?: string; priceKobo: number };
 export function useAddToBag() {
   const [pending, start] = useTransition();
   const busy = useRef(false);
-  const router = useRouter();
 
   function add(items: Item[], meta?: Meta[]) {
     if (busy.current) return;
@@ -23,7 +22,7 @@ export function useAddToBag() {
         const res = await addToBag(items);
         if (res.ok) {
           toast.success(res.message ?? "Added to your bag", {
-            action: { label: "View bag", onClick: () => router.push("/cart") },
+            action: { label: "View bag", onClick: openBag },
           });
           if (meta?.length) {
             track("add_to_cart", {

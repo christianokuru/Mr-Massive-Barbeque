@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Check, Copy, Loader2, LogOut, MessageCircle, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +16,7 @@ import {
   type AccountResult,
 } from "@/app/actions/account";
 import { PasswordField, inputClass } from "@/components/auth/password-field";
+import { openBag } from "@/components/store/bag-sheet";
 import { useConfirm } from "@/components/confirm";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -35,7 +35,6 @@ const pill = "inline-flex h-11 items-center justify-center gap-2 rounded-full px
 
 export function BuyAgainButton({ number, className }: { number: string; className?: string }) {
   const [pending, start] = useTransition();
-  const router = useRouter();
   return (
     <button
       type="button"
@@ -44,7 +43,7 @@ export function BuyAgainButton({ number, className }: { number: string; classNam
       onClick={() =>
         start(async () => {
           const res = toastResult(await buyAgain(number));
-          if (res.ok) router.push("/cart");
+          if (res.ok) openBag();
         })
       }
       className={cn(pill, "bg-bonnet text-char", className)}
