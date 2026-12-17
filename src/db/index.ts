@@ -1,6 +1,8 @@
 import "server-only";
 import { Pool, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import pg from "pg";
 import ws from "ws";
 import * as schema from "./schema";
 
@@ -18,24 +20,37 @@ function createPool(max = 5) {
 }
 
 /** Per-request context OpenNext sets on Cloudflare Workers (undefined on Node). */
-type CfCtx = { ctx: { waitUntil(p: Promise<unknown>): void } };
+type CfCtx = { ctx: { waitUntil(p: Promise<unknown>): void }; env?: { HYPERDRIVE?: { connectionString: string } } };
 const cfContext = () => (globalThis as Record<symbol, CfCtx | undefined>)[Symbol.for("__cloudflare-context__")];
 
 /**
  * Workers can't share a socket between requests ("Network connection lost" /
- * hung requests), so each request gets its own small pool, closed when the
- * request finishes. Node keeps one long-lived pool.
+ * hung requests), so each request gets its own small pool, closed shortly after.
+ * With the HYPERDRIVE binding (normal on Cloudflare) that pool talks to
+ * Hyperdrive, which keeps warm connections to Neon, so it's cheap. Hyperdrive
+ * query caching must stay OFF: stock, orders and payments need fresh reads.
+ * Node (Vercel, tests) keeps one long-lived Neon pool.
  */
 const perRequest = new WeakMap<object, Drizzle>();
 function workerDb(cf: CfCtx): Drizzle {
   let d = perRequest.get(cf.ctx);
   if (!d) {
-    const pool = createPool(3);
-    // Workers cut a request's sockets when it ends; don't let that crash the isolate.
-    pool.on("error", () => undefined);
-    d = make(pool);
+    const hyperdrive = cf.env?.HYPERDRIVE?.connectionString;
+    let close: () => Promise<void>;
+    if (hyperdrive) {
+      const pool = new pg.Pool({ connectionString: hyperdrive, max: 5 });
+      pool.on("error", () => undefined); // a request's sockets are cut when it ends
+      // Same Drizzle API as the Neon driver; types differ only in the driver marker.
+      d = drizzlePg({ client: pool, schema, casing: "snake_case" }) as unknown as Drizzle;
+      close = () => pool.end();
+    } else {
+      const pool = createPool(3);
+      pool.on("error", () => undefined);
+      d = make(pool);
+      close = () => pool.end();
+    }
     perRequest.set(cf.ctx, d);
-    cf.ctx.waitUntil(new Promise((r) => setTimeout(r, 25_000)).then(() => pool.end().catch(() => undefined)));
+    cf.ctx.waitUntil(new Promise((r) => setTimeout(r, 25_000)).then(() => close().catch(() => undefined)));
   }
   return d;
 }
